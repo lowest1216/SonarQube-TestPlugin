@@ -1,0 +1,79 @@
+<p>
+このルールは、複数の指標（サイズ、複雑度、凝集度、公開面、コメント比率など）から
+「God Class（神クラス）になりつつある」クラスをヒューリスティックに検出します。
+God Class は責務が過剰に集中しやすく、変更の影響範囲が広く、テストが難しく、
+バグ混入・改修コスト増大の温床になります。
+</p>
+
+<h2>なぜ問題なのか</h2>
+<ul>
+  <li><b>変更容易性の低下</b>：1つの変更が多箇所に波及しやすい</li>
+  <li><b>テスト容易性の低下</b>：モック・前提条件が増え、テストが巨大化する</li>
+  <li><b>理解コストの増大</b>：読み手がクラス全体を把握しないと修正できない</li>
+  <li><b>設計劣化の加速</b>：便利だから追加実装が集まり、さらに肥大化する</li>
+</ul>
+
+<h2>検出ロジック（概要）</h2>
+<p>
+本ルールは 1つの指標だけで断定せず、以下のような「兆候」を組み合わせて判断します。
+プロジェクトの方針に応じて閾値を調整してください。
+</p>
+
+<h3>主な指標</h3>
+<ul>
+  <li><b>LOC（structural LOC）</b>：クラスの波括弧範囲の行数</li>
+  <li><b>ELOC（実コード行）</b>：空行・コメントを除いた行数（クラス範囲）</li>
+  <li><b>メソッド数 / public メソッド数</b>：責務の集中・公開面の肥大</li>
+  <li><b>フィールド数</b>：状態の肥大（責務混在の兆候）</li>
+  <li><b>import 数</b>：依存の広がり（関心ごと混在の兆候）</li>
+  <li><b>コメント比率</b>：説明が必要なほど複雑／またはコメント過多による可読性低下の兆候</li>
+  <li><b>WMC（近似複雑度の合計）</b>：分岐の多さ（if/loop/switch/catch/?:/&&/|| など）</li>
+  <li><b>最大メソッド LOC</b>：巨大メソッド（ホットスポット）</li>
+  <li><b>最大メソッド WMC</b>：最も複雑なメソッド（ホットスポット）</li>
+  <li><b>低凝集（LCOM風）</b>：メソッド間のフィールド共有率が低いほど責務が分散している可能性</li>
+  <li><b>最大引数数</b>：万能メソッド化（多機能・多責務）の兆候</li>
+</ul>
+
+<h2>設定パラメータ（例）</h2>
+<p>
+実装側で公開しているプロパティ（例）に応じて調整してください。
+以下は典型的に用意されるパラメータ例です。
+</p>
+<ul>
+  <li><b>locThreshold</b>：構造 LOC 閾値</li>
+  <li><b>codeLocThreshold</b>：ELOC 閾値</li>
+  <li><b>methodThreshold</b>：メソッド数 閾値</li>
+  <li><b>fieldThreshold</b>：フィールド数 閾値</li>
+  <li><b>importThreshold</b>：import 数 閾値</li>
+  <li><b>commentRatioThreshold</b>：コメント比率 閾値</li>
+  <li><b>enableCommentGate</b>：コメント比率判定の有効/無効</li>
+  <li><b>skipDtoLike</b>：DTO/POJO っぽいクラスを簡易的に除外</li>
+</ul>
+
+<h2>Noncompliant Code Example（例）</h2>
+<pre>
+public class UserService {
+  // 大量のフィールド、多数の public メソッド、
+  // 複雑な if/switch、巨大メソッドが混在する
+  public void register(...) { ... }
+  public void update(...)   { ... }
+  public void delete(...)   { ... }
+  public void export(...)   { ... }
+  // ...（さらに増える）
+}
+</pre>
+
+<h2>Compliant Solution（改善例）</h2>
+<ul>
+  <li>責務ごとに <b>Service / UseCase / Repository</b> を分割する</li>
+  <li>条件分岐は <b>Strategy / Polymorphism / Guard Clause</b> で整理する</li>
+  <li>状態（フィールド）を閉じ込め、必要なら <b>Value Object</b> を導入する</li>
+  <li>巨大メソッドは段階的に <b>Extract Method</b> し、名前で意図を表現する</li>
+</ul>
+
+<h2>補足</h2>
+<p>
+本ルールは「設計劣化の兆候」を拾うためのヒューリスティックです。
+一部の層（Facade、Controller、Generated code、Adapter など）では正当な理由で大きくなる場合があります。
+その場合は除外設定や閾値調整で運用してください。
+</p>

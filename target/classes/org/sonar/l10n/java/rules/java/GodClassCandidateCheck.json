@@ -1,0 +1,15 @@
+{
+  "title": "God Class candidate (multi-metric heuristic)",
+  "type": "CODE_SMELL",
+  "status": "ready",
+  "defaultSeverity": "MAJOR",
+  "tags": [
+    "brain-overload",
+    "design",
+    "maintainability"
+  ],
+  "remediation": {
+    "func": "Constant/Issue",
+    "constantCost": "30min"
+  }
+}
